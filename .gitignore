@@ -1,0 +1,22 @@
+# 构建产物
+node_modules/
+src-tauri/target/
+src-tauri/gen/
+release/
+dist/*.zip
+
+# 本地测试与日志（不随仓库分发）
+_pptest/
+测试图-*
+*.log
+dom*.txt
+文案导出.txt
+交接-PROMPT.md
+使用说明.txt
+android-key.jks
+
+# 编辑器 / 系统
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

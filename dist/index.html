@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>立绘邮差 · eratw 立绘导入工具</title>
+<link rel="stylesheet" href="tokens.css" />
+<link rel="stylesheet" href="app.css" />
+</head>
+<body>
+<div class="app-frame">
+  <header class="chrome" id="chrome">
+    <div class="chrome-brand"><span class="mark"></span><b>立绘邮差</b><span class="chrome-sub">eratw 立绘导入工具</span></div>
+    <div class="chrome-gap"></div>
+    <button class="btn btn-ghost btn-sm" id="btn-undo-top" title="撤销上次导入（Ctrl+Z）">↶ 撤销上次导入</button>
+    <button class="btn btn-ghost btn-sm" id="btn-help" title="帮助（F1）">帮助</button>
+    <button class="btn btn-ghost btn-sm" id="btn-about" title="关于立绘邮差">关于</button>
+    <div class="chrome-winctl">
+      <button class="wc-btn" id="wc-min" title="最小化" aria-label="最小化">─</button>
+      <button class="wc-btn" id="wc-max" title="最大化" aria-label="最大化">□</button>
+      <button class="wc-btn wc-close" id="wc-close" title="关闭" aria-label="关闭">✕</button>
+    </div>
+  </header>
+
+  <div class="app-body" id="app-body" data-view="left">
+    <aside class="pane pane-left">
+      <section class="card card-root" id="root-card">
+        <button class="card-title card-toggle" id="root-toggle" type="button" aria-expanded="true" title="展开或收起游戏目录设置">
+          <span class="chev" aria-hidden="true"></span>
+          <span class="card-h"><span class="step-no">①</span> 游戏目录</span>
+          <span class="chip" id="root-state">未连接</span>
+          <span class="root-mini mono" id="root-mini"></span>
+        </button>
+        <div class="card-body" id="root-body">
+          <div class="row">
+            <input id="root-path" class="input mono" value="" placeholder="还没找到游戏目录，可以粘贴路径后按回车" title="输入或粘贴游戏目录，按回车连接" />
+            <button class="btn btn-ghost btn-fixed" id="btn-pick" title="选择游戏目录">选择…</button>
+          </div>
+          <div class="row">
+            <button class="btn btn-soft grow" id="btn-detect">自动找游戏</button>
+            <button class="btn btn-soft grow" id="btn-open" title="在文件管理器中打开">打开目录</button>
+          </div>
+          <div class="hint" id="root-hint">立绘表和脸图表的位置会显示在这里</div>
+          <div class="cand-wrap" id="cand-wrap" hidden>
+            <div class="cand-label">找到多个游戏目录，选一个使用</div>
+            <ul class="cand-list" id="cand-list"></ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="card card-chars">
+        <div class="card-title">
+          <span class="card-h"><span class="step-no">②</span> 选择角色</span>
+          <span class="count" id="char-count">0</span>
+        </div>
+        <input id="char-search" class="input" placeholder="搜索角色名或编号（/）" title="按角色名或编号筛选，按 / 可快速聚焦" />
+        <div class="char-list" id="char-list" role="listbox" aria-label="角色列表"></div>
+      </section>
+    </aside>
+
+    <main class="pane pane-main">
+      <div class="card card-drop drop-strip" id="drop">
+        <div class="drop-glyph" aria-hidden="true">＋</div>
+        <div class="drop-text">
+          <div class="drop-title">把立绘图片拖到这里</div>
+          <div class="drop-sub">png / jpg / webp / bmp / gif / tiff · 透明底会自动裁掉空白</div>
+        </div>
+        <button class="btn btn-soft btn-sm" id="btn-files">选图（Ctrl+O）</button>
+        <input type="file" id="file-input" multiple accept="image/*" hidden />
+      </div>
+
+      <section class="card card-slots">
+        <div class="card-title">
+          <span class="card-h"><span class="step-no">④</span> 选择要替换的格子 <span class="count" id="slot-count">0</span></span>
+          <span class="char-chip" id="slot-char" hidden></span>
+          <span class="title-actions">
+            <button class="btn btn-ghost btn-xs" id="slot-all" title="勾选当前筛选下看得见的全部格子">全选</button>
+            <button class="btn btn-ghost btn-xs" id="slot-only-missing" title="只勾选当前筛选下缺图的格子">只选缺图</button>
+            <button class="btn btn-ghost btn-xs" id="slot-clear" title="取消当前图片的全部勾选">清空勾选</button>
+          </span>
+        </div>
+        <div class="hint slot-hint" id="slot-hint">先在左边选一个角色。下面会列出这个角色登记过的所有立绘格子。</div>
+        <div class="series-bar" id="series-bar" hidden></div>
+        <div class="slot-tools">
+          <input id="slot-search" class="input" placeholder="筛格子（通常 / 裸 / 笑顔…）" title="按格子名、服装、表情筛选" hidden />
+          <button class="chip-btn tool-toggle" id="btn-only-chosen" type="button" title="只显示当前图片已经勾选的格子">只看已勾</button>
+          <button class="btn btn-ghost btn-xs" id="btn-groups-all" type="button" title="折叠或展开下面所有分组">全部折叠</button>
+          <span class="slot-tools-gap"></span>
+          <button class="chip-btn tool-toggle batch-del-btn" id="btn-batch-del" type="button" title="批量勾选要删除的格子">批量删除</button>
+        </div>
+        <div class="slot-list" id="slot-list"></div>
+        <div class="del-bar" id="del-bar" hidden>
+          <div class="del-bar-info">
+            <span class="del-bar-count" id="del-count">还没有选中格子</span>
+            <span class="del-bar-sub" id="del-bar-tip">点格子勾选要删除的项</span>
+          </div>
+          <div class="del-bar-acts">
+            <button class="btn btn-ghost btn-xs" id="del-all" type="button">全选可删</button>
+            <button class="btn btn-ghost btn-xs" id="del-none" type="button">清空</button>
+            <button class="btn btn-soft btn-xs" id="del-cancel" type="button">取消</button>
+            <button class="btn btn-danger btn-xs" id="del-confirm" type="button" disabled>删除选中</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <aside class="pane pane-right">
+      <section class="card card-result" id="card-result" hidden>
+        <div class="card-title">
+          <span class="card-h"><span class="ok-dot" aria-hidden="true"></span>已装好 <span class="count" id="result-count">0</span></span>
+          <span class="title-actions">
+            <button class="btn btn-ghost btn-xs" id="result-undo" title="撤销本次导入（Ctrl+Z）">撤销本次</button>
+            <button class="btn btn-ghost btn-xs" id="result-close" title="收起对照卡">收起</button>
+          </span>
+        </div>
+        <div class="result-list" id="result-list"></div>
+      </section>
+
+      <section class="card card-pending">
+        <div class="card-title">
+          <span class="card-h"><span class="step-no">③</span> 待装图片 <span class="count" id="pend-count">0</span></span>
+        </div>
+        <div class="pend-list" id="pend-list"></div>
+        <div class="opts">
+          <label class="opt"><span>画布尺寸</span>
+            <select id="size-sel" class="input mono" title="输出图片的边长（像素）">
+              <option value="180">180 · 与原图一样大，最省内存</option>
+              <option value="360" selected>360 · 推荐</option>
+              <option value="540">540 · 高清</option>
+              <option value="720">720 · 超高清（更占内存）</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section class="card card-actions">
+        <div class="import-summary mono" id="import-summary">还没有待装图片</div>
+        <button class="btn btn-primary btn-big" id="btn-import" disabled>先把图片拖进来</button>
+        <div class="actions-row">
+          <button class="btn btn-ghost btn-xs" id="btn-undo" title="撤销上次导入（Ctrl+Z）">撤销上次导入</button>
+          <button class="btn btn-ghost btn-xs" id="btn-pack" title="手机版：导出 zip 素材包">导出素材包</button>
+          <button class="btn btn-ghost btn-xs" id="btn-clear" title="清空待装清单（可立即撤销）">清空清单</button>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <nav class="mobile-tabs" id="mtabs" aria-label="切换面板">
+    <button class="mtab is-on" type="button" data-view="left"><span>① 角色</span><span class="mtab-badge" id="mtab-left">0</span></button>
+    <button class="mtab" type="button" data-view="slots"><span>② 格子</span><span class="mtab-badge" id="mtab-slots">0</span></button>
+    <button class="mtab" type="button" data-view="right"><span>③ 图片</span><span class="mtab-badge" id="mtab-right">0</span></button>
+  </nav>
+
+  <footer class="statusbar">
+    <span class="stat-item mono" id="stat-root">—</span><span class="stat-dot"></span>
+    <span class="stat-item" id="stat-chars">0 个角色</span><span class="stat-dot"></span>
+    <span class="stat-item" id="stat-plat">—</span>
+    <span class="stat-tip" id="stat-tip">先连接游戏目录</span>
+    <button class="stat-log-btn" id="log-toggle" type="button" title="展开或收起日志（Ctrl+`）" aria-expanded="false">日志</button>
+  </footer>
+
+  <section class="card-log is-collapsed" id="log-panel" aria-label="日志">
+    <div class="log-head">
+      <b>日志</b>
+      <span class="log-head-gap"></span>
+      <button class="btn btn-ghost btn-xs" id="log-copy" title="复制全部日志">复制</button>
+      <button class="btn btn-ghost btn-xs" id="log-hide" title="收起日志">收起</button>
+    </div>
+    <div class="log" id="log" aria-live="polite"></div>
+  </section>
+</div>
+
+<div class="toasts" id="toasts" aria-live="assertive"></div>
+
+<div class="modal-mask" id="modal" hidden>
+  <div class="modal" id="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title" data-tone="primary">
+    <div class="modal-head">
+      <span class="modal-ico" id="modal-ico" aria-hidden="true"></span>
+      <div class="modal-head-text">
+        <div class="modal-title" id="modal-title"></div>
+        <div class="modal-sub" id="modal-sub" hidden></div>
+      </div>
+      <button class="modal-x" id="modal-x" type="button" aria-label="关闭" title="关闭（Esc）">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-actions" id="modal-btns"></div>
+  </div>
+</div>
+
+<div class="drawer-mask" id="help" hidden>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-label="帮助">
+    <div class="drawer-head"><b>帮助</b><button class="btn btn-ghost btn-sm" id="help-close">关闭（Esc）</button></div>
+    <div class="drawer-body" id="help-body"></div>
+  </aside>
+</div>
+
+<div class="modal-mask" id="about" hidden>
+  <div class="modal about-modal" role="dialog" aria-modal="true" aria-labelledby="about-title" data-tone="primary">
+    <div class="modal-head">
+      <span class="modal-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.35-7-10a4 4 0 0 1 7-2.65A4 4 0 0 1 19 11c0 5.65-7 10-7 10Z"/></svg></span>
+      <div class="modal-head-text">
+        <div class="modal-title" id="about-title">关于立绘邮差</div>
+        <div class="modal-sub">eratw 立绘导入工具 · v0.1.0</div>
+      </div>
+      <button class="modal-x" id="about-close" type="button" aria-label="关闭" title="关闭（Esc）">✕</button>
+    </div>
+    <div class="modal-body about-body">
+      <div class="settings-group">
+        <div class="settings-group-title" role="heading" aria-level="4">关于</div>
+        <a class="settings-row settings-link" href="https://github.com/Poboking" target="_blank" rel="noreferrer">
+          <img class="settings-avatar" src="developer-avatar-128.png" alt="" width="32" height="32" />
+          <span>Poboking<span class="settings-hint">开发者 · GitHub 主页</span></span>
+          <span class="settings-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></span>
+        </a>
+        <a class="settings-row settings-link" href="https://github.com/Poboking/eratw-portrait-post" target="_blank" rel="noreferrer">
+          <span class="settings-link-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg></span>
+          <span>eratw-portrait-post<span class="settings-hint">项目地址 · 源代码与问题反馈</span></span>
+          <span class="settings-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></span>
+        </a>
+        <a class="settings-row settings-link" href="https://github.com/Poboking/eratw-portrait-post/issues" target="_blank" rel="noreferrer">
+          <span class="settings-link-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+          <span>意见反馈<span class="settings-hint">Bug 与建议请到 GitHub Issues 提出</span></span>
+          <span class="settings-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></span>
+        </a>
+      </div>
+    </div>
+    <div class="modal-actions"><button class="btn btn-soft" id="about-ok" type="button">关闭</button></div>
+  </div>
+</div>
+
+<div class="busy" id="busy" hidden><div class="busy-box"><div class="spinner"></div><div id="busy-text">正在处理…</div></div></div>
+
+<script src="app.js"></script>
+</body>
+</html>
