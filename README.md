@@ -1,4 +1,4 @@
-# 立绘邮差 · PortraitPost
+# PortraitPost
 
 eratw 立绘导入工具：给普通玩家用的小工具，提供可视化界面，把立绘图片填充进蛇版 eratw（PC）。
 
