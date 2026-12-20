@@ -2968,7 +2968,10 @@ pub fn edit_slots(root: &Path, char_id: i32, names: &[String], mode: &str) -> Re
     // clear 要恢复成「导入前的原版图」。必须从备份里读：当前表已经被改过了。
     let originals: std::collections::HashMap<String, RowRef> = if mode == "clear" {
         let mut map = std::collections::HashMap::new();
-        for d in list_backup_dirs(root) {
+        // list_backup_dirs 按时间戳降序（新→旧，skip(20) 裁剪依赖该顺序）；
+        // 这里要的是最早备份里的原始行，必须反过来按旧→新遍历，让 or_insert 保留
+        // 最早出现的那一行，否则多次导入后清除会恢复成上一次导入图而非原版图。
+        for d in list_backup_dirs(root).into_iter().rev() {
             let Ok(raw) = fs::read(d.join("manifest.json")) else { continue };
             let Ok(m) = serde_json::from_slice::<Manifest>(&raw) else { continue };
             for (i, e) in m.entries.iter().enumerate() {
